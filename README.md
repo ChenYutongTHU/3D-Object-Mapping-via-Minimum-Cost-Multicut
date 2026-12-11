@@ -1,19 +1,13 @@
 # Learning Affinities, Optimizing Identities: Minimum Cost Multicut for 3D Object Mapping
 
-[Project page](https://chenyutongthu.github.io/research/multicut-objmap/) · Paper: (link coming)
 
-Give it an RGB video, or a handful of photos, and tell it which categories you care about. It finds every object of
-those categories, counts them, and returns each one as a 3D point cloud with a 3D bounding box: a 3D object map of the
-scene.
+TODO: Use the same teaser figure as in my paper.
 
-It works on indoor and outdoor scenes and on open-vocabulary categories. Every model in it is open source, so it runs
-at no API cost.
+[Project page](https://multicut-3dobjmap.github.io/) · Paper: (link coming)
 
-We treat the task as a [minimum cost multicut](https://en.wikipedia.org/wiki/Correlation_clustering) problem.
-[Gemma 4](https://deepmind.google/models/gemma/gemma-4/) and [SAM 3](https://ai.meta.com/research/sam3/) find 2D masks
-in every frame. Our IDFormer then predicts how likely each pair of masks is to show the same object, and the
-[RAMA](https://github.com/pawelswoboda/RAMA) solver turns these affinities into one consistent partition of all the
-masks. Each cluster becomes an object, lifted to a 3D point cloud and a bounding box.
+Given multi-view RGB images of a static scene and class queries, this project finds target objects and returns their point clouds and 3D bounding boxes in a shared coordinate system, building a 3D object map of the scene. It works on **diverse indoor and outdoor scenes** and **open-vocabulary categories**, and runs at **zero API cost**.
+
+Instead of scaling up end-to-end training, we exploit the combinatorial structure of this problem, solvin it as a [minimum cost multicut](https://en.wikipedia.org/wiki/Correlation_clustering) problem. [Gemma 4](https://deepmind.google/models/gemma/gemma-4/) and [SAM 3](https://ai.meta.com/research/sam3/) find 2D masks in every frame. Our IDFormer then predicts how likely each pair of masks is to show the same object, and the [RAMA](https://github.com/pawelswoboda/RAMA) optimizes minimum cost multicut to find a globally near-optimal partition. Each cluster becomes an object, lifted to a 3D point cloud and a bounding box.
 
 
 ## Installation
@@ -22,54 +16,55 @@ masks. Each cluster becomes an object, lifted to a 3D point cloud and a bounding
 git clone https://github.com/ChenYutongTHU/3D-Object-Mapping-via-Minimum-Cost-Multicut.git && cd 3D-Object-Mapping-via-Minimum-Cost-Multicut
 bash scripts/setup.sh              # fetches the submodules and applies our patches
 bash scripts/download_weights.sh   # puts the weights into weights/ (three models are gated, see INSTALL.md)
-bash scripts/download_examples.sh  # TODO: the examples' frames and intermediate results
+bash scripts/download_examples.sh  # the example scenes (~1.8 GB), see Examples
 ```
 
-[INSTALL.md](INSTALL.md) covers the Python environment and the weights in detail.
+See [INSTALL.md](INSTALL.md) for more details.
 
 ### GPU requirements
 
-The stages run one after another, so what you need is the largest stage, not their sum. Peak GPU memory on our
-examples (7 to 88 frames, measured on an NVIDIA GH200):
 
-| Stage | Peak GPU memory |
-| - | - |
-| Gemma 4 31B on a local vLLM server (2D boxes) | a GPU with 80 GB or more (the weights alone take 60 GiB) |
-| SAM 3 (2D masks) | up to 7.4 GiB |
-| 3D reconstruction with [LoopMap](https://github.com/facebookresearch/loopmap) and Pi3X (default) | up to 35 GiB |
-| 3D reconstruction with our paper's pipeline (`recon.method=ours`) | up to 41 GiB |
-| IDFormer, the multicut and BoxerNet (objects and 3D boxes) | up to 4.1 GiB |
+Each stage has a different peak GPU memory; [GPU-memory.md](GPU-memory.md) has the breakdown. Gemma 4 is by far the
+largest: running it locally needs a GPU with 80 GB or more. `scripts/run_video.sh` counts the GPUs you make visible
+and picks one of the first two setups below. It doesn't check their memory, so on a smaller GPU you have to ask for
+the hosted Gemma yourself.
 
-Without Gemma, the largest stage is the 3D reconstruction: up to 35 GiB by default, or 41 GiB with our pipeline,
-whose peak comes from the camera-conditioned Pi3X step. Longer videos need more. Our own part of the method, IDFormer
-and the multicut, never needs more than about 4 GiB.
+- **Two GPUs with 80 GB or more** (recommended): Gemma's vLLM server runs on the second GPU. Starting it takes 2 to 3
+  minutes, and meanwhile the first GPU already reconstructs the scene. The first run still waits for most of the
+  startup, but the server stays up afterwards, so every later run on the same machine uses it right away.
 
-**One GPU or two?** Both work, and `scripts/run_video.sh` picks the right setup from the GPUs it can see.
+- **One GPU with 80 GB or more**: Gemma and the rest of the pipeline take turns on it, so the server has to start
+  again in every run, which adds 2 to 3 minutes. Fine for one scene, but slow when you process many.
 
-- **One GPU** (80 GB or more): Gemma and the rest of the pipeline take turns. Gemma's server needs most of the GPU, so
-  it can only start once the reconstruction is done, and it has to stop again before SAM 3. Starting it takes 2 to 3
-  minutes, and every run pays that again. Gemma's answers themselves are quick, so this wait is what makes a one-GPU
-  run slow: 268 s for a 7-frame clip, half of it spent waiting for the server.
-- **Two GPUs** (recommended): Gemma gets the second GPU. Its server starts while the first GPU reconstructs the scene,
-  and it stays up after the run. The first run still waits for most of the startup, but every later run on the same
-  machine reuses the server: 117 s for the same clip.
-- **A smaller GPU**: use Google's hosted Gemma instead (`--gemma-api`, there is a free tier). No GPU is needed for
-  Gemma, but it is slower because the free tier allows only a few requests per minute. The rest then needs the memory
-  of the reconstruction, as above.
+- **A smaller GPU**: use Google's hosted Gemma by adding `--gemma-api` (see below). Gemma then needs no GPU at all,
+  and the rest of the pipeline needs up to 35 GiB, for the 3D reconstruction. Hosted Gemma is slower, because the
+  free tier allows only a few requests per minute.
 
+**Using the hosted Gemma**
+
+1. Get a free API key at https://aistudio.google.com/apikey (sign in with a Google account, then "Create API key").
+2. Make it available to the run. Keep it out of any file you commit:
+
+    ```bash
+    export GEMINI_API_KEY=<your key>
+    ```
+
+3. Add --gemma-api to the command:
+
+    ```bash
+    bash scripts/run_video.sh --video <your video> --categories "boat" --out out/my_scene --gemma-api
+    ```
 
 ## Examples
 
-TODO: `scripts/download_examples.sh` (coming) downloads our example scenes with their frames, reconstructions and
-Gemma's boxes. To run them:
+`scripts/download_examples.sh` downloads our example scenes with their frames, reconstructions and Gemma's boxes.
+To run them:
 
 ```bash
 bash scripts/run_examples.sh <examples folder>
 ```
 
-This loads the saved reconstruction and 2D boxes, runs IDFormer and the multicut, and estimates the 3D point clouds
-and boxes. Each scene's result is written to `out/examples/<scene>/viewer.html`, and the script checks that it matches
-our own result.
+This loads the saved reconstruction and 2D boxes, runs IDFormer and the multicut, and estimates the 3D point clouds and boxes. Each scene's result is written to `out/examples/<scene>/viewer.html`, and the script checks that it matches our own result.
 
 To recompute an example from its frames, reconstruction and Gemma included, run it like any of your own videos
 (next section), on `<examples folder>/<scene>/frames/images` with `--categories <examples folder>/<scene>/categories.json`.
