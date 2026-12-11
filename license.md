@@ -18,4 +18,4 @@ pipeline as a whole is suitable for non-commercial research.
 | [MoGe](https://github.com/microsoft/MoGe) (geometry utilities) | focal length from Pi3X's points | MIT | |
 | [RAMA](https://github.com/pawelswoboda/RAMA) | multicut solver | BSD-3-Clause | |
 | [Boxer](https://github.com/facebookresearch/boxer) (BoxerNet) | 3D boxes | CC BY-NC 4.0 (**non-commercial**; some parts differ, see its NOTICE) | Boxer license, with [DINOv3](https://ai.meta.com/resources/models-and-libraries/dinov3-license) (DINOv3 License) |
-| IDFormer (ours) | affinities | MIT | TODO |
+| IDFormer (ours) | affinities | MIT | MIT |
