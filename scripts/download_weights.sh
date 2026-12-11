@@ -5,7 +5,7 @@
 #                                                                         access on its page, then `hf auth login`)
 #   weights/pi3x.safetensors         Pi3X                                 huggingface yyfz233/Pi3X
 #   weights/loopmap.safetensors      LoopMap (default reconstruction)     huggingface facebook/loopmap     (gated, as above)
-#   weights/boxer/                   BoxerNet + its DINOv3 / OWLv2        huggingface facebook/boxer
+#   weights/boxer/                   BoxerNet + its DINOv3                huggingface facebook/boxer
 #                                    (third_party/boxer/ckpts links to it: boxer reads its weights from there)
 #   Hugging Face cache               SAM 3                                huggingface facebook/sam3        (gated, as above)
 #   --gemma: Hugging Face cache      Gemma 4 31B + its draft model        huggingface google/gemma-4-31B-it(-assistant)
@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."
 W=${OBMAP_WEIGHTS:-$PWD/weights}; mkdir -p "$W/boxer"
 export HF_HUB_CACHE=${HF_HUB_CACHE:-$W/huggingface/hub}   # where run.py and serve_gemma.sh look (the login token stays in HF_HOME)
 [ -e third_party/boxer/ckpts ] || ln -s "$W/boxer" third_party/boxer/ckpts
-REPO=${OBMAP_HF_REPO:-ChenYutongTHU/OBMap}     # TODO(release): the Hugging Face repo holding idformer.pt
+REPO=${OBMAP_HF_REPO:-YutongGoose/multicut-3dobjmap}   # the Hugging Face repo holding idformer.pt
 get() {   # <repo> <file in the repo> <destination file>
   if [ -s "$3" ]; then echo "have $3"; return; fi
   echo "downloading $1/$2 -> $3"
@@ -34,7 +34,7 @@ get "$REPO" idformer.pt "$W/idformer.pt"
 get facebook/VGGT-Omega vggt_omega_1b_512.pt "$W/vggt_omega_1b_512.pt"
 get yyfz233/Pi3X model.safetensors "$W/pi3x.safetensors"
 get facebook/loopmap model.safetensors "$W/loopmap.safetensors"
-for f in boxernet_hw960in4x6d768-3e37cfc4.ckpt dinov3_vits16plus_pretrain_lvd1689m-4057cbaa.pth owlv2-base-patch16-ensemble.pt; do
+for f in boxernet_hw960in4x6d768-3e37cfc4.ckpt dinov3_vits16plus_pretrain_lvd1689m-4057cbaa.pth; do
   get facebook/boxer "$f" "$W/boxer/$f"
 done
 snapshot() { echo "downloading $1 into the Hugging Face cache"; python -c "from huggingface_hub import snapshot_download as s; s('$1')"; }

@@ -41,7 +41,7 @@ Everything goes into `weights/` (set `OBMAP_WEIGHTS` for another folder):
 | `idformer.pt` | IDFormer (ours) |
 | `loopmap.safetensors`, `pi3x.safetensors` | LoopMap and Pi3X (the default 3D reconstruction) |
 | `vggt_omega_1b_512.pt` | VGGT-Omega (our paper's 3D reconstruction, with Pi3X) |
-| `boxer/` | BoxerNet with its DINOv3 / OWLv2 (3D boxes) |
+| `boxer/` | BoxerNet with its DINOv3 (3D boxes) |
 | `huggingface/` | SAM 3, and Gemma 4 with `--gemma` |
 | `torch_hub/` | RoMaV2 and GeoCalib, downloaded on first use |
 
@@ -72,10 +72,11 @@ For a local Gemma server, install vLLM 0.31 in a separate environment (it brings
 
 ## 4. Check the installation
 
-Download the examples folder (link coming) and run them: each scene must end with "identical to the expected result".
+Download the example scenes and run them: each scene must end with "identical to the expected result".
 
 ```bash
-bash scripts/run_examples.sh <examples folder> out/examples
+bash scripts/download_examples.sh   # ~1.8 GB into examples/scenes/; or only some: ... Harbor Dumplings
+bash scripts/run_examples.sh        # results in out/examples/<scene>/
 ```
 
 On a GPU of another type the last digits of the boxes can differ (the GPU kernels differ), so the comparison may say

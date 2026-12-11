@@ -3,7 +3,7 @@
 # no reconstruction, so the result is the page's. Each example folder holds
 #   frames/  recon/  proposals/boxes.json  categories.json  recipe.txt (the config overrides of its run)
 #   expected/{objects.json, viewer.html, viewer_2d.html} (the result to compare with; index.html links all the pages)
-#   bash scripts/run_examples.sh <examples dir> [out dir (default out/examples)] [Name ...]
+#   bash scripts/run_examples.sh [examples dir (default examples/scenes: scripts/download_examples.sh)] [out dir (default out/examples)] [Name ...]
 # Then open <out dir>/<Name>/viewer.html. The objects stage runs IDFormer, the multicut and BoxerNet on one GPU (GPU, default 0).
 # To run an example from its frames instead (new reconstruction, Gemma boxes still replayed: close to, not identical to,
 # the page, since the reconstruction varies slightly between runs and GPUs):
@@ -11,7 +11,7 @@
 # (recon.method=ours: the paper's reconstruction, which the examples used; leave it out for LoopMap)
 set -e
 cd "$(dirname "$0")/.."
-EX=${1:?usage: run_examples.sh <examples dir> [out dir] [Name ...]}; OUT=${2:-out/examples}; shift $(( $# < 2 ? $# : 2 ))
+EX=${1:-examples/scenes}; OUT=${2:-out/examples}; shift $(( $# < 2 ? $# : 2 ))
 NAMES=("$@"); [ ${#NAMES[@]} -eq 0 ] && NAMES=($(cd "$EX" && ls -d */ | tr -d /))
 [ -n "$VENV" ] && source "$VENV/bin/activate"
 mkdir -p "$OUT"; fail=0
