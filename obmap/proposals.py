@@ -161,6 +161,7 @@ def _ask(cfg, url, text, jpeg_bytes, seed):
     headers = {}
     if api:
         headers['Authorization'] = f'Bearer {api_key(cfg)}'
+        body['extra_body'] = {'google': {'thinking_config': {'thinking_level': 'minimal'}}}
     else:
         body['chat_template_kwargs'] = {'enable_thinking': False}
     retries = cfg.api.http_retries if api else cfg.http_retries
