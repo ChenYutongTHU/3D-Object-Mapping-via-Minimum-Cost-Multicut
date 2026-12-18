@@ -1,5 +1,6 @@
 # Learning Affinities, Optimizing Identities: Minimum Cost Multicut for 3D Object Mapping
 
+![Teaser GIF](examples/teaser.gif)
 
 [Project page](https://multicut-3dobjmap.github.io/)  [Arxiv](https://arxiv.org/abs/2612.23742v2)
 
