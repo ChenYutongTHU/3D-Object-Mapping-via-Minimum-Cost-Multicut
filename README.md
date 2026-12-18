@@ -1,9 +1,7 @@
 # Learning Affinities, Optimizing Identities: Minimum Cost Multicut for 3D Object Mapping
 
 
-TODO: Use the same teaser figure as in my paper.
-
-[Project page](https://multicut-3dobjmap.github.io/) · Paper: (link coming)
+[Project page](https://multicut-3dobjmap.github.io/)  [Arxiv](https://arxiv.org/abs/2612.23742v2)
 
 Given multi-view RGB images of a static scene and class queries, this project finds target objects and returns their point clouds and 3D bounding boxes in a shared coordinate system, building a 3D object map of the scene. It works on **diverse indoor and outdoor scenes** and **open-vocabulary categories**, and runs at **zero API cost**.
 
